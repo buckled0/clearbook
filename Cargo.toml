@@ -1,0 +1,68 @@
+[workspace]
+members  = [".", "entity"]
+resolver = "2"
+
+[package]
+name        = "clearbook"
+version     = "1.0.0"
+edition     = "2021"
+description = "Contractor finance tracker — UK tax year, month by month"
+authors     = ["Daniel Buckle"]
+
+# ══════════════════════════════════════════════════════════════════════════════
+# cargo-packager — run: cargo packager --release
+# ══════════════════════════════════════════════════════════════════════════════
+[package.metadata.packager]
+name        = "Clearbook"
+identifier  = "com.clearbook.app"
+version     = "1.0.0"
+description = "UK contractor finance tracker"
+category    = "Finance"
+before-packaging-command = "cargo build --release"
+formats     = ["app", "dmg"]
+icons = [
+  "assets/icon_512x512@2x.png",
+  "assets/icon_512x512.png",
+  "assets/icon_256x256@2x.png",
+  "assets/icon_256x256.png",
+  "assets/icon_128x128@2x.png",
+  "assets/icon_128x128.png",
+  "assets/icon_32x32@2x.png",
+  "assets/icon_32x32.png",
+  "assets/icon_16x16@2x.png",
+  "assets/icon_16x16.png",
+]
+
+[package.metadata.packager.macos]
+minimum-system-version = "11.0"
+
+# Required for Face ID — without this macOS silently blocks biometric access
+[package.metadata.packager.macos.info-plist]
+NSFaceIDUsageDescription = "Clearbook uses Face ID to protect your financial data."
+
+# ══════════════════════════════════════════════════════════════════════════════
+# Dependencies
+# ══════════════════════════════════════════════════════════════════════════════
+[dependencies]
+tao  = "0.26"
+wry  = "0.37"
+
+tokio = { version = "1", features = ["full"] }
+
+sea-orm = { version = "1", features = [
+    "sqlx-sqlite",
+    "runtime-tokio-rustls",
+    "macros",
+] }
+
+entity = { path = "entity" }
+
+serde      = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs       = "5"
+
+# macOS-only: LocalAuthentication framework bindings (biometrics)
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2            = "0.5"
+objc2-foundation = { version = "0.2", features = ["NSString", "NSError"] }
+dispatch2        = "0.2"
