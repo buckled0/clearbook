@@ -1,6 +1,7 @@
 mod auth;
 mod db;
 mod ipc;
+mod splash;
 
 use std::sync::Arc;
 
@@ -18,16 +19,18 @@ enum UserEvent {
 }
 
 fn main() {
-    // ── Authenticate BEFORE showing any UI ───────────────────────────────────
-    // Blocks here until Touch ID / Face ID succeeds, the user falls back to
-    // their macOS password, or they cancel. On cancel / failure we exit cleanly
-    // without ever opening the window or touching the database.
+    // ── 1. Splash screen — shown immediately, before auth blocks the thread ──
+    //    The icon fills the screen over the dark navy background while the
+    //    Touch ID / password sheet animates in on top.
+    let splash = splash::SplashScreen::show();
+
+    // ── 2. Authenticate — blocks until success, cancel, or failure ───────────
     if let Err(reason) = auth::authenticate() {
         eprintln!("Authentication failed: {reason}");
         std::process::exit(1);
     }
 
-    // ── Database ─────────────────────────────────────────────────────────────
+    // ── 3. Initialise database ───────────────────────────────────────────────
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -37,7 +40,7 @@ fn main() {
         rt.block_on(db::init()).expect("Failed to initialise database"),
     );
 
-    // ── Event loop + window ──────────────────────────────────────────────────
+    // ── 4. Build the main event loop + window ────────────────────────────────
     let event_loop: EventLoop<UserEvent> = EventLoopBuilder::<UserEvent>::with_user_event()
         .build();
     let proxy: EventLoopProxy<UserEvent> = event_loop.create_proxy();
@@ -51,7 +54,6 @@ fn main() {
 
     let html = include_str!("../frontend/index.html");
 
-    // ── WebView + IPC ────────────────────────────────────────────────────────
     let db_ipc    = Arc::clone(&db);
     let proxy_ipc = proxy.clone();
 
@@ -79,7 +81,10 @@ fn main() {
             .expect("Failed to build WebView (GTK)")
     };
 
-    // ── Run ──────────────────────────────────────────────────────────────────
+    // ── 5. Dismiss splash with a fade once the main window is ready ──────────
+    splash.close();
+
+    // ── 6. Run ───────────────────────────────────────────────────────────────
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {

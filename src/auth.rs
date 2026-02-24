@@ -9,9 +9,8 @@
 #[cfg(target_os = "macos")]
 pub fn authenticate() -> Result<(), String> {
     use std::sync::{Arc, Mutex, Condvar};
-    use objc2::runtime::{AnyClass, AnyObject};
-    use objc2::{msg_send, msg_send_id, ClassType};
-    use objc2::rc::Retained;
+    use objc2::runtime::{AnyClass, AnyObject, Bool};
+    use objc2::msg_send;
     use objc2_foundation::NSString;
 
     // Result shared between the reply block and this thread.
@@ -21,7 +20,7 @@ pub fn authenticate() -> Result<(), String> {
 
     unsafe {
         // ── Allocate LAContext ────────────────────────────────────────────────
-        let la_context_class = AnyClass::get(c"LAContext")
+        let la_context_class = AnyClass::get("LAContext")
             .expect("LAContext class not found — add LocalAuthentication.framework to your .app");
 
         let ctx: *mut AnyObject = msg_send![la_context_class, new];
@@ -38,8 +37,8 @@ pub fn authenticate() -> Result<(), String> {
         // We use a closure captured into a raw block via the `block2` API that
         // objc2 pulls in transitively.
         let outcome_c = Arc::clone(&outcome_block);
-        let reply = block2::RcBlock::new(move |success: bool, _error: *mut AnyObject| {
-            let result = if success {
+        let reply: block2::RcBlock<dyn Fn(Bool, *mut AnyObject)> = block2::RcBlock::new(move |success: Bool, _error: *mut AnyObject| {
+            let result = if success.as_bool() {
                 Ok(())
             } else {
                 Err("Authentication failed or was cancelled.".to_string())

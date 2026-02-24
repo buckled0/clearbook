@@ -361,6 +361,7 @@ dependencies = [
 name = "clearbook"
 version = "1.0.0"
 dependencies = [
+ "block2 0.5.1",
  "dirs",
  "dispatch2",
  "entity",
