@@ -62,7 +62,7 @@ impl SplashScreen {
             // Ensure NSApplication exists before creating any windows
             let app_cls = AnyClass::get("NSApplication").unwrap();
             let app: *mut AnyObject = msg_send![app_cls, sharedApplication];
-            let _: () = msg_send![app, setActivationPolicy: 0i64];
+            let _: bool = msg_send![app, setActivationPolicy: 0i64];
             let _: () = msg_send![app, activateIgnoringOtherApps: true];
 
             // Get screen dimensions
